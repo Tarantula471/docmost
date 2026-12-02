@@ -101,7 +101,7 @@ export class PublicSpaceService {
     spaceSlug: string,
     pageSlugId: string | undefined,
     workspace: Workspace,
-    opts?: { includeContent?: boolean },
+    opts?: { includeContent?: boolean; includeTextContent?: boolean },
   ) {
     const includeContent = opts?.includeContent !== false;
 
@@ -133,7 +133,9 @@ export class PublicSpaceService {
           includeContent: true,
           includeCreator: byline.author,
         })
-      : await this.pageRepo.findById(pageId);
+      : await this.pageRepo.findById(pageId, {
+          includeTextContent: opts?.includeTextContent,
+        });
     if (!page || page.deletedAt) {
       throw new NotFoundException('Page not found');
     }

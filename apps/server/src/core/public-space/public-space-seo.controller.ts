@@ -7,6 +7,12 @@ import { WorkspaceRepo } from '@docmost/db/repos/workspace/workspace.repo';
 import { EnvironmentService } from '../../integrations/environment/environment.service';
 import { Workspace } from '@docmost/db/types/entity.types';
 import { htmlEscape } from '../../common/helpers/html-escaper';
+import {
+  buildLinkPreviewTags,
+  getWorkspaceIconUrl,
+  makeDescription,
+  truncateTitle,
+} from '../share/share-meta.util';
 import { PublicSpaceService } from './public-space.service';
 import { getWorkspaceDefaultLocale } from '../workspace/workspace.util';
 import { DEFAULT_LOCALE } from '../workspace/workspace.constants';
@@ -101,6 +107,7 @@ export class PublicSpaceSeoController {
     }
 
     let title: string = null;
+    let textContent: string = null;
     let searchIndexing = false;
 
     try {
@@ -110,9 +117,10 @@ export class PublicSpaceSeoController {
           spaceSlug,
           pageSlugId,
           workspace,
-          { includeContent: false },
+          { includeContent: false, includeTextContent: true },
         );
         title = pageData.page?.title ?? pageData.space.name;
+        textContent = pageData.page?.textContent ?? pageData.space.description;
         searchIndexing = pageData.searchIndexing;
       } else {
         const info = await this.publicSpaceService.getPublicSpaceInfo(
@@ -120,6 +128,7 @@ export class PublicSpaceSeoController {
           workspace,
         );
         title = info.space.name;
+        textContent = info.space.description;
         searchIndexing = info.searchIndexing;
       }
     } catch (err) {
@@ -128,25 +137,28 @@ export class PublicSpaceSeoController {
       return this.sendIndex(indexFilePath, res);
     }
 
-    const rawTitle = htmlEscape(title ?? 'untitled');
-    const metaTitle =
-      rawTitle.length > 80 ? `${rawTitle.slice(0, 77)}…` : rawTitle;
-
+    const metaTitle = truncateTitle(title);
     const metaTagVar = '<!--meta-tags-->';
-    const metaTags = [
-      `<meta property="og:title" content="${metaTitle}" />`,
-      `<meta property="twitter:title" content="${metaTitle}" />`,
-      !searchIndexing ? `<meta name="robots" content="noindex" />` : '',
-    ]
-      .filter(Boolean)
-      .join('\n    ');
+
+    const baseUrl = this.environmentService.isCloud()
+      ? `${this.environmentService.isHttps() ? 'https' : 'http'}://${req.raw.headers.host}`
+      : this.environmentService.getAppUrl();
+
+    const metaTags = buildLinkPreviewTags({
+      title: metaTitle,
+      description: makeDescription(textContent),
+      siteName: workspace.name,
+      url: `${baseUrl}${req.raw.url}`,
+      imageUrl: getWorkspaceIconUrl(baseUrl, workspace.logo),
+      noindex: !searchIndexing,
+    });
 
     const lang = getWorkspaceDefaultLocale(workspace) ?? DEFAULT_LOCALE;
 
     const html = fs.readFileSync(indexFilePath, 'utf8');
     const transformedHtml = html
       .replace(/<html lang="[^"]*"/i, () => `<html lang="${lang}"`)
-      .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${metaTitle}</title>`)
+      .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${htmlEscape(metaTitle)}</title>`)
       .replace(metaTagVar, () => metaTags);
 
     res.type('text/html').send(transformedHtml);

@@ -333,9 +333,26 @@ describe('PublicSpaceService', () => {
         { includeContent: false },
       );
 
-      expect(pageRepo.findById).toHaveBeenCalledWith('abc123XYZ0');
+      expect(pageRepo.findById).toHaveBeenCalledWith('abc123XYZ0', {
+        includeTextContent: undefined,
+      });
       expect(shareService.updatePublicAttachments).not.toHaveBeenCalled();
       expect(result.page.id).toBe('page1');
+    });
+
+    it('loads the text content for link previews when asked', async () => {
+      const { service, pageRepo } = makeService();
+
+      await service.getPublicPage(
+        'handbook',
+        'abc123XYZ0',
+        makeWorkspace(optInSettings),
+        { includeContent: false, includeTextContent: true },
+      );
+
+      expect(pageRepo.findById).toHaveBeenCalledWith('abc123XYZ0', {
+        includeTextContent: true,
+      });
     });
   });
 

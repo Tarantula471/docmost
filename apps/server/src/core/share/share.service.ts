@@ -131,7 +131,7 @@ export class ShareService {
   async getSharedPage(
     dto: ShareInfoDto,
     workspaceId: string,
-    opts?: { includeContent?: boolean },
+    opts?: { includeContent?: boolean; includeTextContent?: boolean },
   ) {
     //TODO: we should resolve the page from the share id
     if (!dto.pageId) throw new NotFoundException('Shared page not found');
@@ -148,7 +148,9 @@ export class ShareService {
           includeContent: true,
           includeCreator: true,
         })
-      : await this.pageRepo.findById(dto.pageId);
+      : await this.pageRepo.findById(dto.pageId, {
+          includeTextContent: opts?.includeTextContent,
+        });
 
     if (!page || page.deletedAt) {
       throw new NotFoundException('Shared page not found');
