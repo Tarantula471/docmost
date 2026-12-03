@@ -10,7 +10,6 @@ import { Workspace } from '@docmost/db/types/entity.types';
 import { htmlEscape } from '../../common/helpers/html-escaper';
 import {
   buildLinkPreviewTags,
-  getWorkspaceIconUrl,
   makeDescription,
   truncateTitle,
 } from './share-meta.util';
@@ -70,6 +69,7 @@ export class ShareSeoController {
 
       let title: string;
       let textContent: string;
+      let updatedAt: Date;
       let searchIndexing = false;
       try {
         const shared = await this.shareService.getSharedPage(
@@ -86,6 +86,7 @@ export class ShareSeoController {
         }
         title = shared.page.title;
         textContent = shared.page.textContent;
+        updatedAt = shared.page.updatedAt;
         searchIndexing = shared.share.searchIndexing;
       } catch (err) {
         return this.sendIndex(indexFilePath, res);
@@ -103,7 +104,8 @@ export class ShareSeoController {
         description: makeDescription(textContent),
         siteName: workspace.name,
         url: `${baseUrl}${req.raw.url}`,
-        imageUrl: getWorkspaceIconUrl(baseUrl, workspace.logo),
+        imageUrl: `${baseUrl}/api/shares/og/${pageId}.png?v=${updatedAt?.getTime() ?? 0}`,
+        imageIsLarge: true,
         noindex: !searchIndexing,
       });
 

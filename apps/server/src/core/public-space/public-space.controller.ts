@@ -4,11 +4,20 @@ import {
   ForbiddenException,
   HttpCode,
   HttpStatus,
+  Get,
   Inject,
   NotFoundException,
+  Param,
   Post,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import { FastifyReply } from 'fastify';
+import { OgImageService } from '../../integrations/og-image/og-image.service';
+import {
+  OG_CACHE_CONTROL,
+  parseOgFile,
+} from '../../integrations/og-image/og-image.utils';
 import { AuthUser } from '../../common/decorators/auth-user.decorator';
 import { AuthWorkspace } from '../../common/decorators/auth-workspace.decorator';
 import { User, Workspace } from '@docmost/db/types/entity.types';
@@ -52,6 +61,7 @@ export class PublicSpaceController {
     private readonly spaceAbility: SpaceAbilityFactory,
     private readonly licenseCheckService: LicenseCheckService,
     private readonly environmentService: EnvironmentService,
+    private readonly ogImageService: OgImageService,
     @Inject(AUDIT_SERVICE) private readonly auditService: IAuditService,
   ) {}
 
@@ -123,6 +133,35 @@ export class PublicSpaceController {
       ...treeData,
       features: this.publicFeatures(workspace),
     };
+  }
+
+  /*
+   * Link-preview card for a public-space page, referenced from og:image.
+   * Same visibility rules as /page-info (getPublicPage enforces them).
+   */
+  @Public()
+  @Get('/og/:spaceSlug/:file')
+  async getOgImage(
+    @Param('spaceSlug') spaceSlug: string,
+    @Param('file') file: string,
+    @AuthWorkspace() workspace: Workspace,
+    @Res({ passthrough: false }) reply: FastifyReply,
+  ) {
+    const pageSlugId = parseOgFile(file);
+    if (!pageSlugId) throw new NotFoundException();
+
+    const { page } = await this.publicSpaceService.getPublicPage(
+      spaceSlug,
+      pageSlugId,
+      workspace,
+      { includeContent: false },
+    );
+
+    const png = await this.ogImageService.renderForPage(page, workspace);
+    reply
+      .header('Content-Type', 'image/png')
+      .header('Cache-Control', OG_CACHE_CONTROL)
+      .send(png);
   }
 
   @Public()

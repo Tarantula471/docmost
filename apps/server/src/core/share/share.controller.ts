@@ -5,11 +5,17 @@ import {
   ForbiddenException,
   HttpCode,
   HttpStatus,
+  Get,
   Inject,
   NotFoundException,
+  Param,
   Post,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import { FastifyReply } from 'fastify';
+import { OgImageService } from '../../integrations/og-image/og-image.service';
+import { parseOgFile, OG_CACHE_CONTROL } from '../../integrations/og-image/og-image.utils';
 import { AuthUser } from '../../common/decorators/auth-user.decorator';
 import { User, Workspace } from '@docmost/db/types/entity.types';
 import { AuthWorkspace } from '../../common/decorators/auth-workspace.decorator';
@@ -47,6 +53,7 @@ export class ShareController {
     private readonly pagePermissionRepo: PagePermissionRepo,
     private readonly pageAccessService: PageAccessService,
     private readonly licenseCheckService: LicenseCheckService,
+    private readonly ogImageService: OgImageService,
     @Inject(AUDIT_SERVICE) private readonly auditService: IAuditService,
   ) {}
 
@@ -88,6 +95,38 @@ export class ShareController {
         workspace.plan,
       ),
     };
+  }
+
+  /*
+   * Link-preview card for a shared page, referenced from og:image.
+   * Crawlers send no auth, so this mirrors the visibility checks of /page-info.
+   */
+  @Public()
+  @Get('/og/:file')
+  async getOgImage(
+    @Param('file') file: string,
+    @AuthWorkspace() workspace: Workspace,
+    @Res({ passthrough: false }) reply: FastifyReply,
+  ) {
+    const pageId = parseOgFile(file);
+    if (!pageId) throw new NotFoundException();
+
+    const shared = await this.shareService.getSharedPage(
+      { pageId },
+      workspace.id,
+      { includeContent: false },
+    );
+    const sharingAllowed = await this.shareService.isSharingAllowed(
+      workspace.id,
+      shared.share.spaceId,
+    );
+    if (!sharingAllowed) throw new NotFoundException('Shared page not found');
+
+    const png = await this.ogImageService.renderForPage(shared.page, workspace);
+    reply
+      .header('Content-Type', 'image/png')
+      .header('Cache-Control', OG_CACHE_CONTROL)
+      .send(png);
   }
 
   @Public()

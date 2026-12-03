@@ -3,10 +3,11 @@ import { PublicSpaceController } from './public-space.controller';
 import { PublicSpaceSeoController } from './public-space-seo.controller';
 import { PublicSpaceService } from './public-space.service';
 import { ShareModule } from '../share/share.module';
+import { OgImageModule } from '../../integrations/og-image/og-image.module';
 import { TransclusionModule } from '../page/transclusion/transclusion.module';
 
 @Module({
-  imports: [ShareModule, TransclusionModule],
+  imports: [ShareModule, TransclusionModule, OgImageModule],
   controllers: [PublicSpaceController, PublicSpaceSeoController],
   providers: [PublicSpaceService],
   exports: [PublicSpaceService],

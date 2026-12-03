@@ -108,6 +108,7 @@ export class PublicSpaceSeoController {
 
     let title: string = null;
     let textContent: string = null;
+    let ogImagePath: string = null;
     let searchIndexing = false;
 
     try {
@@ -122,6 +123,9 @@ export class PublicSpaceSeoController {
         title = pageData.page?.title ?? pageData.space.name;
         textContent = pageData.page?.textContent ?? pageData.space.description;
         searchIndexing = pageData.searchIndexing;
+        if (pageData.page) {
+          ogImagePath = `/api/public-spaces/og/${encodeURIComponent(spaceSlug)}/${pageSlugId}.png?v=${pageData.page.updatedAt?.getTime() ?? 0}`;
+        }
       } else {
         const info = await this.publicSpaceService.getPublicSpaceInfo(
           spaceSlug,
@@ -149,7 +153,11 @@ export class PublicSpaceSeoController {
       description: makeDescription(textContent),
       siteName: workspace.name,
       url: `${baseUrl}${req.raw.url}`,
-      imageUrl: getWorkspaceIconUrl(baseUrl, workspace.logo),
+      // pages get a generated card; space landing pages keep the workspace icon
+      imageUrl: ogImagePath
+        ? `${baseUrl}${ogImagePath}`
+        : getWorkspaceIconUrl(baseUrl, workspace.logo),
+      imageIsLarge: !!ogImagePath,
       noindex: !searchIndexing,
     });
 
