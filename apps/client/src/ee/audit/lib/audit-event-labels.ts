@@ -18,6 +18,7 @@ export const auditEventLabels: Record<string, string> = {
   "user.created": "Created user",
   "user.deleted": "Deleted user",
   "user.login": "Logged in",
+  "user.login_failed": "Failed to log in",
   "user.logout": "Logged out",
   "user.role_changed": "Changed user role",
   "user.password_changed": "Changed password",
@@ -61,6 +62,7 @@ export const auditEventLabels: Record<string, string> = {
   "group.member_added": "Added group member",
   "group.member_removed": "Removed group member",
 
+  "comment.created": "Created comment",
   "comment.updated": "Updated comment",
   "comment.resolved": "Resolved comment",
   "comment.reopened": "Reopened comment",
@@ -134,6 +136,7 @@ export const eventFilterOptions: EventGroup[] = [
     group: "User",
     items: [
       { value: "user.login", label: "Logged in" },
+      { value: "user.login_failed", label: "Failed to log in" },
       { value: "user.logout", label: "Logged out" },
       { value: "user.created", label: "Created user" },
       { value: "user.deleted", label: "Deleted user" },
@@ -177,6 +180,7 @@ export const eventFilterOptions: EventGroup[] = [
   {
     group: "Comment",
     items: [
+      { value: "comment.created", label: "Created comment" },
       { value: "comment.updated", label: "Updated comment" },
       { value: "comment.resolved", label: "Resolved comment" },
       { value: "comment.reopened", label: "Reopened comment" },
